@@ -6,6 +6,7 @@ import (
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/outbound"
+	"github.com/sagernet/sing-box/common/brutal"
 	"github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/common/mux"
 	C "github.com/sagernet/sing-box/constant"
@@ -41,9 +42,19 @@ type Outbound struct {
 	plugin          sip003.Plugin
 	uotClient       *uot.Client
 	multiplexDialer *mux.Client
+	brutalClient    *brutal.Client
 }
 
 func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.ShadowsocksOutboundOptions) (adapter.Outbound, error) {
+	networkList := options.Network.Build()
+	if options.UpMbps != 0 || options.DownMbps != 0 {
+		if options.Multiplex != nil && options.Multiplex.Enabled && options.Multiplex.Brutal != nil && options.Multiplex.Brutal.Enabled {
+			return nil, E.New("brutal conflicts with multiplex.brutal")
+		}
+		if !common.Contains(networkList, N.NetworkTCP) {
+			return nil, E.New("brutal requires TCP network")
+		}
+	}
 	method, err := shadowsocks.CreateMethod(ctx, options.Method, shadowsocks.MethodOptions{
 		Password: options.Password,
 	})
@@ -55,11 +66,21 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 		return nil, err
 	}
 	outbound := &Outbound{
-		Adapter:    outbound.NewAdapterWithDialerOptions(C.TypeShadowsocks, tag, options.Network.Build(), options.DialerOptions),
+		Adapter:    outbound.NewAdapterWithDialerOptions(C.TypeShadowsocks, tag, networkList, options.DialerOptions),
 		logger:     logger,
 		dialer:     outboundDialer,
 		method:     method,
 		serverAddr: options.ServerOptions.Build(),
+	}
+	outbound.brutalClient, err = brutal.NewClientWithOptions(logger, func(ctx context.Context, destination M.Socksaddr) (net.Conn, error) {
+		return (*shadowsocksDialer)(outbound).DialContext(ctx, N.NetworkTCP, destination)
+	}, options.UpMbps, options.DownMbps)
+	if err != nil {
+		return nil, err
+	}
+	if outbound.brutalClient != nil {
+		outboundDialer = outbound.brutalClient.WrapDialer(outboundDialer)
+		outbound.dialer = outboundDialer
 	}
 	if options.Plugin != "" {
 		outbound.plugin, err = sip003.CreatePlugin(ctx, options.Plugin, options.PluginOptions, router, outbound.dialer, outbound.serverAddr)
@@ -87,6 +108,11 @@ func (h *Outbound) DialContext(ctx context.Context, network string, destination 
 	ctx, metadata := adapter.ExtendContext(ctx)
 	metadata.Outbound = h.Tag()
 	metadata.Destination = destination
+	if h.brutalClient != nil && (N.NetworkName(network) == N.NetworkTCP || h.uotClient != nil || h.multiplexDialer != nil) {
+		if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if h.multiplexDialer == nil {
 		switch N.NetworkName(network) {
 		case N.NetworkTCP:
@@ -115,6 +141,11 @@ func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 	ctx, metadata := adapter.ExtendContext(ctx)
 	metadata.Outbound = h.Tag()
 	metadata.Destination = destination
+	if h.brutalClient != nil && (h.uotClient != nil || h.multiplexDialer != nil) {
+		if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if h.multiplexDialer == nil {
 		if h.uotClient != nil {
 			h.logger.InfoContext(ctx, "outbound UoT packet connection to ", destination)
@@ -135,6 +166,7 @@ func (h *Outbound) MultiplexEnabled() bool {
 }
 
 func (h *Outbound) InterfaceUpdated(ctx context.Context) {
+	h.brutalClient.Reset()
 	if h.multiplexDialer != nil {
 		h.multiplexDialer.Reset()
 	}

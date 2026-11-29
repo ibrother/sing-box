@@ -7,6 +7,8 @@
 
   ... // Listen Fields
 
+  "up_mbps": 100,
+  "down_mbps": 100,
   "method": "2022-blake3-aes-128-gcm",
   "password": "8JCsPssfgS8tiRwiMlhARg==",
   "managed": false,
@@ -54,6 +56,16 @@
 See [Listen Fields](/configuration/shared/listen/) for details.
 
 ### Fields
+
+#### up_mbps, down_mbps
+
+Max bandwidth for TCP Brutal v2, in Mbps.
+
+Not limited if empty; setting either field enables TCP Brutal v2 negotiation.
+
+Requires TCP in `network`. Conflicts with `multiplex.brutal`.
+
+See [TCP Brutal](/configuration/shared/tcp-brutal/) for details.
 
 #### network
 

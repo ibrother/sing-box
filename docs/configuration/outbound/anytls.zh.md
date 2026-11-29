@@ -13,6 +13,8 @@ icon: material/new-box
 
   "server": "127.0.0.1",
   "server_port": 1080,
+  "up_mbps": 100,
+  "down_mbps": 100,
   "password": "8JCsPssfgS8tiRwiMlhARg==",
   "idle_session_check_interval": "30s",
   "idle_session_timeout": "30s",
@@ -37,6 +39,14 @@ icon: material/new-box
 ==必填==
 
 服务器端口。
+
+#### up_mbps, down_mbps
+
+TCP Brutal v2 最大带宽，以 Mbps 为单位。
+
+配置任一字段即启用与服务端的 TCP Brutal v2 协商。
+
+参阅 [TCP Brutal](/zh/configuration/shared/tcp-brutal/)。
 
 #### password
 

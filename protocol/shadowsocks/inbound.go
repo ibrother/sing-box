@@ -7,6 +7,7 @@ import (
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/inbound"
+	"github.com/sagernet/sing-box/common/brutal"
 	"github.com/sagernet/sing-box/common/listener"
 	"github.com/sagernet/sing-box/common/mux"
 	"github.com/sagernet/sing-box/common/uot"
@@ -34,6 +35,14 @@ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 		return nil, E.New("users and destinations options must not be combined")
 	} else if options.Managed && (len(options.Users) > 0 || len(options.Destinations) > 0) {
 		return nil, E.New("users and destinations options are not supported in managed servers")
+	}
+	if options.UpMbps != 0 || options.DownMbps != 0 {
+		if options.Multiplex != nil && options.Multiplex.Enabled && options.Multiplex.Brutal != nil && options.Multiplex.Brutal.Enabled {
+			return nil, E.New("brutal conflicts with multiplex.brutal")
+		}
+		if !common.Contains(options.Network.Build(), N.NetworkTCP) {
+			return nil, E.New("brutal requires TCP network")
+		}
 	}
 	if len(options.Users) > 0 || options.Managed {
 		return newMultiInbound(ctx, router, logger, tag, options)
@@ -63,6 +72,10 @@ func newInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 		logger:  logger,
 	}
 	var err error
+	inbound.router, err = brutal.NewRouterWithOptions(inbound.router, logger, options.UpMbps, options.DownMbps)
+	if err != nil {
+		return nil, err
+	}
 	inbound.router, err = mux.NewRouterWithOptions(inbound.router, logger, common.PtrValueOrDefault(options.Multiplex))
 	if err != nil {
 		return nil, err
@@ -109,6 +122,7 @@ func (h *Inbound) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 
 //nolint:staticcheck
 func (h *Inbound) NewConnection(ctx context.Context, conn net.Conn, metadata adapter.InboundContext, onClose N.CloseHandlerFunc) {
+	ctx = brutal.ContextWithConn(ctx, conn)
 	err := h.service.NewConnection(ctx, conn, adapter.UpstreamMetadata(metadata))
 	N.CloseOnHandshakeFailure(conn, onClose, err)
 	if err != nil {

@@ -13,6 +13,8 @@ icon: material/new-box
 
   ... // 监听字段
 
+  "up_mbps": 100,
+  "down_mbps": 100,
   "users": [
     {
       "name": "sekai",
@@ -29,6 +31,14 @@ icon: material/new-box
 参阅 [监听字段](/zh/configuration/shared/listen/)。
 
 ### 字段
+
+#### up_mbps, down_mbps
+
+TCP Brutal v2 最大带宽，以 Mbps 为单位。
+
+为空则该方向不限速；配置任一字段即启用 TCP Brutal v2 协商。
+
+参阅 [TCP Brutal](/zh/configuration/shared/tcp-brutal/)。
 
 #### users
 

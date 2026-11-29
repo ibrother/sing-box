@@ -6,6 +6,7 @@ import (
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/outbound"
+	"github.com/sagernet/sing-box/common/brutal"
 	"github.com/sagernet/sing-box/common/dialer"
 	C "github.com/sagernet/sing-box/constant"
 	"github.com/sagernet/sing-box/log"
@@ -26,11 +27,12 @@ func RegisterOutbound(registry *outbound.Registry) {
 
 type Outbound struct {
 	outbound.Adapter
-	logger     logger.ContextLogger
-	dialer     N.Dialer
-	client     snellClient
-	serverAddr M.Socksaddr
-	reuse      bool
+	logger       logger.ContextLogger
+	dialer       N.Dialer
+	client       snellClient
+	brutalClient *brutal.Client
+	serverAddr   M.Socksaddr
+	reuse        bool
 }
 
 var (
@@ -54,6 +56,23 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 		return nil, err
 	}
 	serverAddr := options.ServerOptions.Build()
+	outbound := &Outbound{
+		Adapter:    outbound.NewAdapterWithDialerOptions(C.TypeSnell, tag, options.Network.Build(), options.DialerOptions),
+		logger:     logger,
+		dialer:     outboundDialer,
+		serverAddr: serverAddr,
+		reuse:      options.Reuse,
+	}
+	outbound.brutalClient, err = brutal.NewClientWithOptions(logger, func(ctx context.Context, destination M.Socksaddr) (net.Conn, error) {
+		return outbound.client.DialContext(ctx, destination)
+	}, options.UpMbps, options.DownMbps)
+	if err != nil {
+		return nil, err
+	}
+	if outbound.brutalClient != nil {
+		outboundDialer = outbound.brutalClient.WrapDialer(outboundDialer)
+		outbound.dialer = outboundDialer
+	}
 	var client snellClient
 	switch options.Version {
 	case 4:
@@ -93,18 +112,14 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 	if err != nil {
 		return nil, err
 	}
-	outbound := &Outbound{
-		Adapter:    outbound.NewAdapterWithDialerOptions(C.TypeSnell, tag, options.Network.Build(), options.DialerOptions),
-		logger:     logger,
-		dialer:     outboundDialer,
-		client:     client,
-		serverAddr: serverAddr,
-		reuse:      options.Reuse,
-	}
+	outbound.client = client
 	return outbound, nil
 }
 
 func (h *Outbound) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
+	if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+		return nil, err
+	}
 	ctx, metadata := adapter.ExtendContext(ctx)
 	metadata.Outbound = h.Tag()
 	metadata.Destination = destination
@@ -134,6 +149,9 @@ func (h *Outbound) DialContext(ctx context.Context, network string, destination 
 }
 
 func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
+	if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+		return nil, err
+	}
 	ctx, metadata := adapter.ExtendContext(ctx)
 	metadata.Outbound = h.Tag()
 	metadata.Destination = destination
@@ -151,6 +169,7 @@ func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 }
 
 func (h *Outbound) InterfaceUpdated(ctx context.Context) {
+	h.brutalClient.Reset()
 	h.client.Reset()
 }
 

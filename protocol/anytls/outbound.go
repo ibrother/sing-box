@@ -8,6 +8,7 @@ import (
 	"github.com/sagernet/sing-anytls"
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/outbound"
+	"github.com/sagernet/sing-box/common/brutal"
 	"github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/common/tls"
 	C "github.com/sagernet/sing-box/constant"
@@ -38,6 +39,7 @@ type Outbound struct {
 	clientOptions anytls.ClientOptions
 	client        *anytls.Client
 	uotClient     *uot.Client
+	brutalClient  *brutal.Client
 	logger        log.ContextLogger
 }
 
@@ -73,6 +75,16 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	outbound.brutalClient, err = brutal.NewClientWithOptions(logger, func(ctx context.Context, destination M.Socksaddr) (net.Conn, error) {
+		return outbound.client.DialContext(ctx, destination)
+	}, options.UpMbps, options.DownMbps)
+	if err != nil {
+		return nil, err
+	}
+	if outbound.brutalClient != nil {
+		outboundDialer = outbound.brutalClient.WrapDialer(outboundDialer)
 	}
 
 	outbound.dialer = tls.NewDialer(outboundDialer, tlsConfig)
@@ -125,6 +137,7 @@ func (h *Outbound) MultiplexEnabled() bool {
 }
 
 func (h *Outbound) InterfaceUpdated(ctx context.Context) {
+	h.brutalClient.Reset()
 	h.client.Reset()
 }
 
@@ -137,6 +150,9 @@ func (h *Outbound) CloseIdleConnections() {
 }
 
 func (h *Outbound) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
+	if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+		return nil, err
+	}
 	ctx, metadata := adapter.ExtendContext(ctx)
 	metadata.Outbound = h.Tag()
 	metadata.Destination = destination
@@ -152,6 +168,9 @@ func (h *Outbound) DialContext(ctx context.Context, network string, destination 
 }
 
 func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
+	if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+		return nil, err
+	}
 	ctx, metadata := adapter.ExtendContext(ctx)
 	metadata.Outbound = h.Tag()
 	metadata.Destination = destination

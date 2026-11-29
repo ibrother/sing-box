@@ -6,6 +6,7 @@ import (
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/outbound"
+	"github.com/sagernet/sing-box/common/brutal"
 	"github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/common/mux"
 	"github.com/sagernet/sing-box/common/tls"
@@ -40,6 +41,7 @@ type Outbound struct {
 	client          *vmess.Client
 	serverAddr      M.Socksaddr
 	multiplexDialer *mux.Client
+	brutalClient    *brutal.Client
 	tlsConfig       tls.Config
 	tlsDialer       tls.Dialer
 	transport       adapter.V2RayClientTransport
@@ -48,6 +50,14 @@ type Outbound struct {
 }
 
 func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.VMessOutboundOptions) (adapter.Outbound, error) {
+	if options.UpMbps != 0 || options.DownMbps != 0 {
+		if options.Multiplex != nil && options.Multiplex.Enabled && options.Multiplex.Brutal != nil && options.Multiplex.Brutal.Enabled {
+			return nil, E.New("brutal conflicts with multiplex.brutal")
+		}
+		if options.Transport != nil && options.Transport.Type == C.V2RayTransportTypeQUIC {
+			return nil, E.New("brutal is not supported with QUIC transport")
+		}
+	}
 	outboundDialer, err := dialer.New(ctx, options.DialerOptions, options.ServerIsDomain())
 	if err != nil {
 		return nil, err
@@ -57,6 +67,16 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 		logger:     logger,
 		dialer:     outboundDialer,
 		serverAddr: options.ServerOptions.Build(),
+	}
+	outbound.brutalClient, err = brutal.NewClientWithOptions(logger, func(ctx context.Context, destination M.Socksaddr) (net.Conn, error) {
+		return (*vmessDialer)(outbound).DialContext(ctx, N.NetworkTCP, destination)
+	}, options.UpMbps, options.DownMbps)
+	if err != nil {
+		return nil, err
+	}
+	if outbound.brutalClient != nil {
+		outboundDialer = outbound.brutalClient.WrapDialer(outboundDialer)
+		outbound.dialer = outboundDialer
 	}
 	if options.TLS != nil {
 		outbound.tlsConfig, err = tls.NewClientWithOptions(tls.ClientOptions{
@@ -126,6 +146,7 @@ func (h *Outbound) MultiplexEnabled() bool {
 }
 
 func (h *Outbound) InterfaceUpdated(ctx context.Context) {
+	h.brutalClient.Reset()
 	if h.transport != nil {
 		h.transport.Close()
 	}
@@ -168,6 +189,9 @@ func (h *Outbound) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 }
 
 func (h *Outbound) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
+	if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+		return nil, err
+	}
 	if h.multiplexDialer == nil {
 		switch N.NetworkName(network) {
 		case N.NetworkTCP:
@@ -188,6 +212,9 @@ func (h *Outbound) DialContext(ctx context.Context, network string, destination 
 }
 
 func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
+	if err := h.brutalClient.EnsureExchanged(ctx); err != nil {
+		return nil, err
+	}
 	if h.multiplexDialer == nil {
 		h.logger.InfoContext(ctx, "outbound packet connection to ", destination)
 		return (*vmessDialer)(h).ListenPacket(ctx, destination)

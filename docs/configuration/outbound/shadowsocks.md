@@ -7,6 +7,8 @@
   
   "server": "127.0.0.1",
   "server_port": 1080,
+  "up_mbps": 100,
+  "down_mbps": 100,
   "method": "2022-blake3-aes-128-gcm",
   "password": "8JCsPssfgS8tiRwiMlhARg==",
   "plugin": "",
@@ -32,6 +34,16 @@ The server address.
 ==Required==
 
 The server port.
+
+#### up_mbps, down_mbps
+
+Max bandwidth for TCP Brutal v2, in Mbps.
+
+Setting either field enables TCP Brutal v2 negotiation with the server.
+
+Requires TCP in `network`. Conflicts with `multiplex.brutal`.
+
+See [TCP Brutal](/configuration/shared/tcp-brutal/) for details.
 
 #### method
 
