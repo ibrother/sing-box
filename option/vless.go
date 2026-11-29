@@ -2,7 +2,9 @@ package option
 
 type VLESSInboundOptions struct {
 	ListenOptions
-	Users []VLESSUser `json:"users,omitempty"`
+	UpMbps   int         `json:"up_mbps,omitempty"`
+	DownMbps int         `json:"down_mbps,omitempty"`
+	Users    []VLESSUser `json:"users,omitempty"`
 	InboundTLSOptionsContainer
 	Multiplex *InboundMultiplexOptions `json:"multiplex,omitempty"`
 	Transport *V2RayTransportOptions   `json:"transport,omitempty"`
@@ -17,9 +19,11 @@ type VLESSUser struct {
 type VLESSOutboundOptions struct {
 	DialerOptions
 	ServerOptions
-	UUID    string      `json:"uuid"`
-	Flow    string      `json:"flow,omitempty"`
-	Network NetworkList `json:"network,omitempty"`
+	UpMbps   int         `json:"up_mbps,omitempty"`
+	DownMbps int         `json:"down_mbps,omitempty"`
+	UUID     string      `json:"uuid"`
+	Flow     string      `json:"flow,omitempty"`
+	Network  NetworkList `json:"network,omitempty"`
 	OutboundTLSOptionsContainer
 	Multiplex      *OutboundMultiplexOptions `json:"multiplex,omitempty"`
 	Transport      *V2RayTransportOptions    `json:"transport,omitempty"`

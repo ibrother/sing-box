@@ -13,6 +13,8 @@ icon: material/new-box
 
   "server": "127.0.0.1",
   "server_port": 1080,
+  "up_mbps": 100,
+  "down_mbps": 100,
   "password": "8JCsPssfgS8tiRwiMlhARg==",
   "idle_session_check_interval": "30s",
   "idle_session_timeout": "30s",
@@ -37,6 +39,14 @@ The server address.
 ==Required==
 
 The server port.
+
+#### up_mbps, down_mbps
+
+Max bandwidth for TCP Brutal v2, in Mbps.
+
+Setting either field enables TCP Brutal v2 negotiation with the server.
+
+See [TCP Brutal](/configuration/shared/tcp-brutal/) for details.
 
 #### password
 

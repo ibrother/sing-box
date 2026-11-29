@@ -18,8 +18,10 @@ type _SnellInboundOptions struct {
 
 type AbstractSnellInboundOptions struct {
 	ListenOptions
-	PSK   string      `json:"psk"`
-	Users []SnellUser `json:"users,omitempty"`
+	UpMbps   int         `json:"up_mbps,omitempty"`
+	DownMbps int         `json:"down_mbps,omitempty"`
+	PSK      string      `json:"psk"`
+	Users    []SnellUser `json:"users,omitempty"`
 }
 
 type SnellInboundOptions _SnellInboundOptions
@@ -77,10 +79,12 @@ type _SnellOutboundOptions struct {
 type AbstractSnellOutboundOptions struct {
 	DialerOptions
 	ServerOptions
-	PSK     string      `json:"psk"`
-	UserKey string      `json:"userkey,omitempty"`
-	Reuse   bool        `json:"reuse,omitempty"`
-	Network NetworkList `json:"network,omitempty"`
+	UpMbps   int         `json:"up_mbps,omitempty"`
+	DownMbps int         `json:"down_mbps,omitempty"`
+	PSK      string      `json:"psk"`
+	UserKey  string      `json:"userkey,omitempty"`
+	Reuse    bool        `json:"reuse,omitempty"`
+	Network  NetworkList `json:"network,omitempty"`
 }
 
 type SnellOutboundOptions _SnellOutboundOptions

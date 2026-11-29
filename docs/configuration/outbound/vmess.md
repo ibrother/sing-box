@@ -7,6 +7,8 @@
   
   "server": "127.0.0.1",
   "server_port": 1080,
+  "up_mbps": 100,
+  "down_mbps": 100,
   "uuid": "bf000d23-0752-40b4-affe-68f7707a9661",
   "security": "auto",
   "alter_id": 0,
@@ -35,6 +37,16 @@ The server address.
 ==Required==
 
 The server port.
+
+#### up_mbps, down_mbps
+
+Max bandwidth for TCP Brutal v2, in Mbps.
+
+Setting either field enables TCP Brutal v2 negotiation with the server.
+
+Conflicts with `multiplex.brutal` and QUIC `transport`.
+
+See [TCP Brutal](/configuration/shared/tcp-brutal/) for details.
 
 #### uuid
 

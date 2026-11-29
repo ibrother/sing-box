@@ -7,6 +7,8 @@
   
   "server": "127.0.0.1",
   "server_port": 1080,
+  "up_mbps": 100,
+  "down_mbps": 100,
   "method": "2022-blake3-aes-128-gcm",
   "password": "8JCsPssfgS8tiRwiMlhARg==",
   "plugin": "",
@@ -32,6 +34,16 @@
 ==必填==
 
 服务器端口。
+
+#### up_mbps, down_mbps
+
+TCP Brutal v2 最大带宽，以 Mbps 为单位。
+
+配置任一字段即启用与服务端的 TCP Brutal v2 协商。
+
+需要 `network` 包含 TCP。与 `multiplex.brutal` 冲突。
+
+参阅 [TCP Brutal](/zh/configuration/shared/tcp-brutal/)。
 
 #### method
 

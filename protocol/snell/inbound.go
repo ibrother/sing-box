@@ -7,6 +7,7 @@ import (
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/inbound"
+	"github.com/sagernet/sing-box/common/brutal"
 	"github.com/sagernet/sing-box/common/listener"
 	"github.com/sagernet/sing-box/common/uot"
 	C "github.com/sagernet/sing-box/constant"
@@ -45,6 +46,11 @@ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 		logger:  logger,
 		users:   options.Users,
 	}
+	var err error
+	inbound.router, err = brutal.NewRouterWithOptions(inbound.router, logger, options.UpMbps, options.DownMbps)
+	if err != nil {
+		return nil, err
+	}
 	var userList []int
 	var keyList [][]byte
 	if len(options.Users) > 0 {
@@ -55,7 +61,6 @@ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 			keyList[index] = []byte(user.UserKey)
 		}
 	}
-	var err error
 	switch options.Version {
 	case 5:
 		var obfsMode snellprotocol.ObfsMode
@@ -132,6 +137,7 @@ func (h *Inbound) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 }
 
 func (h *Inbound) NewConnection(ctx context.Context, conn net.Conn, metadata adapter.InboundContext, onClose N.CloseHandlerFunc) {
+	ctx = brutal.ContextWithConn(ctx, conn)
 	err := h.service.NewConnection(adapter.WithContext(ctx, &metadata), conn, metadata.Source, onClose)
 	if err != nil {
 		N.CloseOnHandshakeFailure(conn, onClose, err)

@@ -6215,6 +6215,12 @@
               "type": "string",
               "x-tag-reference": "inbound"
             },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
+            },
             "tls": {
               "$ref": "#/$defs/InboundTLSOptions"
             },
@@ -7265,6 +7271,12 @@
               "type": "string",
               "x-tag-reference": "inbound"
             },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
+            },
             "network": {
               "anyOf": [
                 {
@@ -7504,6 +7516,12 @@
                   "type": "string",
                   "x-tag-reference": "inbound"
                 },
+                "up_mbps": {
+                  "type": "integer"
+                },
+                "down_mbps": {
+                  "type": "integer"
+                },
                 "psk": {
                   "type": "string"
                 },
@@ -7594,6 +7612,12 @@
                 "detour": {
                   "type": "string",
                   "x-tag-reference": "inbound"
+                },
+                "up_mbps": {
+                  "type": "integer"
+                },
+                "down_mbps": {
+                  "type": "integer"
                 },
                 "psk": {
                   "type": "string"
@@ -8050,6 +8074,12 @@
             "detour": {
               "type": "string",
               "x-tag-reference": "inbound"
+            },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
             },
             "users": {
               "type": "array",
@@ -8669,6 +8699,12 @@
               "type": "string",
               "x-tag-reference": "inbound"
             },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
+            },
             "users": {
               "type": "array",
               "items": {
@@ -8753,6 +8789,12 @@
             "detour": {
               "type": "string",
               "x-tag-reference": "inbound"
+            },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
             },
             "users": {
               "type": "array",
@@ -11539,6 +11581,12 @@
               "minimum": 0,
               "maximum": 65535
             },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
+            },
             "tls": {
               "$ref": "#/$defs/OutboundTLSOptions"
             },
@@ -12748,6 +12796,12 @@
               "minimum": 0,
               "maximum": 65535
             },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
+            },
             "method": {
               "type": "string",
               "enum": [
@@ -13092,6 +13146,12 @@
                   "minimum": 0,
                   "maximum": 65535
                 },
+                "up_mbps": {
+                  "type": "integer"
+                },
+                "down_mbps": {
+                  "type": "integer"
+                },
                 "psk": {
                   "type": "string"
                 },
@@ -13258,6 +13318,12 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 65535
+                },
+                "up_mbps": {
+                  "type": "integer"
+                },
+                "down_mbps": {
+                  "type": "integer"
                 },
                 "psk": {
                   "type": "string"
@@ -14117,6 +14183,12 @@
               "minimum": 0,
               "maximum": 65535
             },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
+            },
             "password": {
               "type": "string"
             },
@@ -14524,6 +14596,12 @@
               "minimum": 0,
               "maximum": 65535
             },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
+            },
             "uuid": {
               "type": "string"
             },
@@ -14684,6 +14762,12 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 65535
+            },
+            "up_mbps": {
+              "type": "integer"
+            },
+            "down_mbps": {
+              "type": "integer"
             },
             "uuid": {
               "type": "string"

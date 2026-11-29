@@ -7,6 +7,7 @@ import (
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/inbound"
+	"github.com/sagernet/sing-box/common/brutal"
 	"github.com/sagernet/sing-box/common/listener"
 	"github.com/sagernet/sing-box/common/mux"
 	"github.com/sagernet/sing-box/common/tls"
@@ -55,6 +56,18 @@ func NewInbound(ctx context.Context, router adapter.Router, logger log.ContextLo
 		users:   options.Users,
 	}
 	var err error
+	if options.UpMbps != 0 || options.DownMbps != 0 {
+		if options.Multiplex != nil && options.Multiplex.Enabled && options.Multiplex.Brutal != nil && options.Multiplex.Brutal.Enabled {
+			return nil, E.New("brutal conflicts with multiplex.brutal")
+		}
+		if options.Transport != nil && options.Transport.Type == C.V2RayTransportTypeQUIC {
+			return nil, E.New("brutal is not supported with QUIC transport")
+		}
+	}
+	inbound.router, err = brutal.NewRouterWithOptions(inbound.router, logger, options.UpMbps, options.DownMbps)
+	if err != nil {
+		return nil, err
+	}
 	inbound.router, err = mux.NewRouterWithOptions(inbound.router, logger, common.PtrValueOrDefault(options.Multiplex))
 	if err != nil {
 		return nil, err
@@ -151,6 +164,7 @@ func (h *Inbound) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 }
 
 func (h *Inbound) NewConnection(ctx context.Context, conn net.Conn, metadata adapter.InboundContext, onClose N.CloseHandlerFunc) {
+	ctx = brutal.ContextWithConn(ctx, conn)
 	if h.tlsConfig != nil && h.transport == nil {
 		tlsConn, err := tls.ServerHandshake(ctx, conn, h.tlsConfig)
 		if err != nil {

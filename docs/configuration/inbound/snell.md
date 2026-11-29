@@ -13,6 +13,8 @@ icon: material/new-box
 
   ... // Listen Fields
 
+  "up_mbps": 100,
+  "down_mbps": 100,
   "version": 5,
   "psk": "password",
   "users": [
@@ -34,6 +36,8 @@ icon: material/new-box
 
   ... // Listen Fields
 
+  "up_mbps": 100,
+  "down_mbps": 100,
   "version": 6,
   "psk": "password",
   "users": [
@@ -51,6 +55,14 @@ icon: material/new-box
 See [Listen Fields](/configuration/shared/listen/) for details.
 
 ### Fields
+
+#### up_mbps, down_mbps
+
+Max bandwidth for TCP Brutal v2, in Mbps.
+
+Not limited if empty; setting either field enables TCP Brutal v2 negotiation.
+
+See [TCP Brutal](/configuration/shared/tcp-brutal/) for details.
 
 #### version
 
